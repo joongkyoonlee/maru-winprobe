@@ -147,4 +147,5 @@ maru-winprobe/
   embed/embed_probe.py           E1~E10
   .github/workflows/winprobe.yml GitHub Windows 러너 실행
   results-cloud-linux/           클라우드(Linux)에서 이미 낸 결과
+  RESULTS-github-runner.md       GitHub Windows 러너(2022·2025) 실측 결과: 42/42 통과
 ```
