@@ -130,7 +130,7 @@ public static class SandboxProbe
     [DllImport("advapi32.dll")]
     static extern IntPtr FreeSid(IntPtr sid);
 
-    class RunResult { public bool Started; public int Win32Error; public uint ExitCode; public bool TimedOut; public string Output = ""; public List<int> JobPids = new List<int>(); }
+    class RunResult { public bool Started; public int Win32Error; public uint ExitCode; public bool TimedOut; public string Output = ""; public List<int> JobPids = new List<int>(); public List<string> JobNames = new List<string>(); }
 
     // AppContainer + Job 안에서 명령 실행. capabilitySids: 허용할 능력 SID 문자열 목록(없으면 완전 차단).
     // killMidway: true이면 일정 시간 뒤 프로세스 목록을 읽고 작업 개체 핸들을 닫아 강제 종료한다.
@@ -205,7 +205,7 @@ public static class SandboxProbe
             if (killMidway)
             {
                 Thread.Sleep(2500);
-                rr.JobPids = JobPids(job);
+                rr.JobPids = JobPids(job); foreach (int jp in rr.JobPids) rr.JobNames.Add(jp + ":" + ProcName(jp));
                 CloseHandle(job); job = IntPtr.Zero; // KILL_ON_JOB_CLOSE 발동
                 rr.TimedOut = WaitForSingleObject(pi.hProcess, 5000) != 0;
             }
@@ -256,12 +256,13 @@ public static class SandboxProbe
         return list;
     }
 
-    static bool ProcessAlive(int pid)
+    static bool ProcessAlive(int pid, uint graceMs)
     {
         IntPtr h = OpenProcess(0x00100000 /*SYNCHRONIZE*/, false, pid);
         if (h == IntPtr.Zero) return false;
-        bool alive = WaitForSingleObject(h, 0) != 0; CloseHandle(h); return alive;
+        bool alive = WaitForSingleObject(h, graceMs) != 0; CloseHandle(h); return alive;
     }
+    static string ProcName(int pid) { try { return Process.GetProcessById(pid).ProcessName; } catch { return "?"; } }
 
     static int Main(string[] args)
     {
@@ -329,7 +330,9 @@ public static class SandboxProbe
             // S6 네트워크 차단 / S7 능력 부여 시 허용 (대조군: 샌드박스 밖)
             if (File.Exists(curl))
             {
-                string curlCmd = "\"" + curl + "\" -s -o NUL -m 10 -w %{http_code} https://www.microsoft.com/";
+                // AppContainer 안에서는 NUL 장치 쓰기가 막혀 curl이 exit 23을 낸다(러너 실측). 응답 본문은 컨테이너 전용 폴더에 저장한다.
+                string curlOut = Path.Combine(acFolder ?? Path.GetTempPath(), "curl-body.bin");
+                string curlCmd = "\"" + curl + "\" -s -o \"" + curlOut + "\" -m 10 -w %{http_code} https://www.microsoft.com/";
                 var ctl = Process.Start(new ProcessStartInfo(curl, "-s -o NUL -m 10 -w %{http_code} https://www.microsoft.com/") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true });
                 string ctlOut = ctl.StandardOutput.ReadToEnd(); ctl.WaitForExit(15000);
                 bool netOk = ctl.ExitCode == 0;
@@ -351,9 +354,9 @@ public static class SandboxProbe
 
             // S9 작업 개체 닫으면 자식·손자 모두 종료
             r = RunInContainer(sid, "\"" + cmdExe + "\" /c start /b \"\" \"" + cmdExe + "\" /c \"for /l %i in (1,0,2) do @rem\" & for /l %j in (1,0,2) do @rem", null, 0, 0, true);
-            var alive = new List<int>(); foreach (int p in r.JobPids) if (ProcessAlive(p)) alive.Add(p);
+            var alive = new List<int>(); foreach (int p in r.JobPids) if (ProcessAlive(p, 5000)) alive.Add(p); // 종료는 비동기 → 프로세스마다 최대 5초 대기
             Record("S9", "작업 개체 닫으면 하위 프로세스 전부 종료", r.Started && r.JobPids.Count >= 2 && alive.Count == 0 ? "PASS" : "FAIL",
-                string.Format("작업 안 프로세스={0}개 [{1}], 종료 후 생존={2}개", r.JobPids.Count, string.Join(",", r.JobPids), alive.Count));
+                string.Format("작업 안 프로세스={0}개 [{1}], 종료 후 5초 내 생존={2}개 [{3}]", r.JobPids.Count, string.Join(",", r.JobNames.ToArray()), alive.Count, string.Join(",", alive.ConvertAll(x => x.ToString()).ToArray())));
             foreach (int p in alive) { try { Process.GetProcessById(p).Kill(); } catch { } }
 
             // S10 준비 실패 시 명령 미실행(fail-closed): 잘못된 SID로 준비 → CreateProcess 실패, 표식 파일 없어야 함
