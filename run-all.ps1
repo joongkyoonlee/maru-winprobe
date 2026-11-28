@@ -63,8 +63,9 @@ if ($Only -contains 'pty') {
     & node pty_probe.js $Out node
     # npm 11(Node 24)은 설치 스크립트를 기본 차단해 electron.exe 내려받기가 생략된다(러너 실측) → 내려받기 스크립트를 직접 실행
     if (Test-Path 'node_modules\electron\install.js') { & node 'node_modules\electron\install.js' }
+    # electron.exe는 창 프로그램이라 '| Out-Host'로 묶어야 PowerShell이 끝날 때까지 기다린다(PC 실측)
     $electron = Join-Path "$Root\pty" 'node_modules\electron\dist\electron.exe'
-    if (Test-Path $electron) { $env:ELECTRON_RUN_AS_NODE = '1'; & $electron pty_probe.js $Out electron; Remove-Item Env:\ELECTRON_RUN_AS_NODE }
+    if (Test-Path $electron) { $env:ELECTRON_RUN_AS_NODE = '1'; & $electron pty_probe.js $Out electron | Out-Host; Remove-Item Env:\ELECTRON_RUN_AS_NODE }
     else { Write-Warning 'electron.exe 내려받기 실패 — Electron 시험 생략' }
     Pop-Location
   }
