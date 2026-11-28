@@ -1,0 +1,11 @@
+{
+  "name": "maru-pty-probe",
+  "private": true,
+  "description": "node-pty 실측(Node·Electron 45)",
+  "dependencies": {
+    "node-pty": "1.1.0"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
+}

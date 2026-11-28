@@ -1,0 +1,4 @@
+results/
+build/
+.venv/
+pty/node_modules/

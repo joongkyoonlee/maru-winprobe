@@ -1,0 +1,15 @@
+{
+ "probe": "pty-electron-pty100",
+ "env": "linux-x64, node v24.22.3, electron 45.5.0, modules ABI 150",
+ "pass": 0,
+ "fail": 1,
+ "skip": 0,
+ "results": [
+  {
+   "id": "P1",
+   "name": "node-pty 로드",
+   "status": "FAIL",
+   "detail": "linux-x64, node v24.22.3, electron 45.5.0, modules ABI 150: ERR_DLOPEN_FAILED The module '/tmp/claude-0/probe/pty/node_modules/node-pty/build/Release/pty.node'"
+  }
+ ]
+}

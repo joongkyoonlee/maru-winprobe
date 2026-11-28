@@ -1,0 +1,51 @@
+{
+ "probe": "pty-electron",
+ "env": "linux-x64, node v24.22.3, electron 45.5.0, modules ABI 150",
+ "pass": 7,
+ "fail": 0,
+ "skip": 0,
+ "results": [
+  {
+   "id": "P1",
+   "name": "node-pty 로드",
+   "status": "PASS",
+   "detail": "linux-x64, node v24.22.3, electron 45.5.0, modules ABI 150, node-pty 1.1.0"
+  },
+  {
+   "id": "P2",
+   "name": "명령 실행·출력 수신",
+   "status": "PASS",
+   "detail": "pid=4051, 1706ms, timedOut=false"
+  },
+  {
+   "id": "P3",
+   "name": "TTY로 인식(파이프 아님)",
+   "status": "PASS",
+   "detail": "[ -t 1 ] 기대"
+  },
+  {
+   "id": "P4",
+   "name": "한글 입력·출력 깨짐 없음",
+   "status": "PASS",
+   "detail": "등장 횟수=2(입력 에코+출력 = 2 기대)"
+  },
+  {
+   "id": "P5",
+   "name": "종료코드 전달",
+   "status": "PASS",
+   "detail": "exitCode=7"
+  },
+  {
+   "id": "P6",
+   "name": "창 크기 변경 반영(132열)",
+   "status": "PASS",
+   "detail": "COLS=132"
+  },
+  {
+   "id": "P7",
+   "name": "강제 종료(kill) 후 종료 이벤트",
+   "status": "PASS",
+   "detail": "exitCode=0 signal=1 1503ms"
+  }
+ ]
+}

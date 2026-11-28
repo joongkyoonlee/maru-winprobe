@@ -1,0 +1,34 @@
+# GitHub의 Windows 클라우드 러너에서 Maru 미확인 4항목 실측을 돌린다.
+# 실행: 저장소 Actions 탭 → "Maru Windows probe" → Run workflow (또는 push)
+name: Maru Windows probe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['sandbox/**', 'desktop/**', 'pty/**', 'embed/**', 'run-all.ps1', '.github/workflows/winprobe.yml']
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Run probes
+        shell: pwsh
+        run: ./run-all.ps1 -Ci
+        continue-on-error: true
+      - name: Show summary
+        if: always()
+        shell: pwsh
+        run: Get-ChildItem results -Recurse -Filter summary.md | ForEach-Object { Get-Content $_.FullName -Encoding UTF8 | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maru-winprobe-${{ matrix.os }}
+          path: results/
